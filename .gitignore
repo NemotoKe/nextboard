@@ -1,0 +1,10 @@
+node_modules/
+.nextboard/
+*.sqlite*
+*.db
+.env
+.env.*
+.DS_Store
+coverage/
+*.log
+nextboard-export-*.json
