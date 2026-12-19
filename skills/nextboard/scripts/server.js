@@ -32,7 +32,7 @@ export function makeServer(store) {
       const path = new URL(req.url, origin).pathname;
       if (req.method === 'GET' && Object.hasOwn(files, path)) {
         const [file, type] = files[path];
-        let body = readFileSync(new URL('../public/' + file, import.meta.url), 'utf8');
+        let body = readFileSync(new URL('../assets/' + file, import.meta.url), 'utf8');
         if (path === '/') body = body.replace('content="browser"', 'content="local"');
         return send(200, body, type);
       }

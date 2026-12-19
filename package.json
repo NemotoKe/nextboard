@@ -4,12 +4,13 @@
   "private": true,
   "description": "Local task board for development across repositories, issues and AI sessions",
   "type": "module",
-  "engines": { "node": ">=22.13.0" },
+  "engines": {
+    "node": ">=22.13.0"
+  },
   "scripts": {
-    "start": "node src/server.js",
-    "dev": "node --watch src/server.js --no-open",
+    "start": "node skills/nextboard/scripts/server.js",
+    "dev": "node --watch skills/nextboard/scripts/server.js --no-open",
     "board": "node src/cli.js",
-    "skill:install": "node src/install-skill.js",
     "test": "node --test"
   }
 }

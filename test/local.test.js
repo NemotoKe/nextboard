@@ -1,12 +1,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, readFileSync, mkdirSync } from 'node:fs';
+import { cpSync, mkdtempSync, rmSync, readFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { connect, Conflict } from '../src/store.js';
-import { makeServer } from '../src/server.js';
+import { connect, Conflict } from '../skills/nextboard/scripts/store.js';
+import { makeServer } from '../skills/nextboard/scripts/server.js';
 
 function fixture(t) {
   const dir = mkdtempSync(join(tmpdir(), 'nextboard-'));
@@ -35,10 +35,14 @@ test('installed skill entry runs inside another repository even with the server 
   const run = (bin, ...args) => execFileSync(bin, args, { cwd, env, encoding: 'utf8' });
   run('git', 'init', '-q', '-b', 'dev');
   run('git', 'remote', 'add', 'origin', 'git@github.com:demo/backend.git');
-  run(process.execPath, fileURLToPath(new URL('../src/install-skill.js', import.meta.url)));
   const skill = join(env.CLAUDE_CONFIG_DIR, 'skills', 'nextboard');
-  assert.match(readFileSync(join(skill, 'SKILL.md'), 'utf8'), /disable-model-invocation: true/);
-  const cli = (...args) => JSON.parse(run(process.execPath, join(skill, 'run.mjs'), ...args));
+  // Only the skill directory is available after gh skill install.
+  cpSync(new URL('../skills/nextboard/', import.meta.url), skill, { recursive: true });
+  const instructions = readFileSync(join(skill, 'SKILL.md'), 'utf8');
+  assert.match(instructions, /disable-model-invocation: true/);
+  assert.ok(instructions.includes('${CLAUDE_SKILL_DIR}/scripts/cli.js'));
+  assert.ok(instructions.includes('${CLAUDE_SKILL_DIR}/scripts/server.js'));
+  const cli = (...args) => JSON.parse(run(process.execPath, join(skill, 'scripts', 'cli.js'), ...args));
   const result = cli('add', 'テスト', '--issue', '#42', '--session', 's1', '--note', 'メモ');
   assert.equal(result.repo, 'demo/backend');
   assert.equal(result.branch, 'dev');
@@ -47,6 +51,15 @@ test('installed skill entry runs inside another repository even with the server 
   assert.equal(cli('edit', '1', '--stage', 'review').stage, 'review');
   assert.equal(cli('done', '1').stage, 'done');
   assert.equal(cli('next'), null);
+  const same = cli('add', 'URL登録', '--issue', 'https://github.com/demo/backend/issues/46');
+  assert.equal(same.branch, 'dev');
+  const external = cli('add', '調査', '--issue', 'https://github.com/team/app/issues/42');
+  assert.equal(external.branch, '');
+  assert.equal(external.repo, 'team/app');
+  assert.equal(external.issue, '42');
+  assert.equal(cli('list', '--repo', 'demo/backend').length, 2);
+  const legacy = fileURLToPath(new URL('../src/cli.js', import.meta.url));
+  assert.equal(JSON.parse(run(process.execPath, legacy, 'list', '--all')).length, 3);
 });
 
 test('local UI, API and CLI use one database and enforce revision checks', async t => {
@@ -74,4 +87,38 @@ test('local UI, API and CLI use one database and enforce revision checks', async
   assert.deepEqual((await (await fetch(url)).json()).tasks.map(t => t.title), ['UI task', 'CLI task']);
   assert.equal((await fetch(url, { headers: { 'If-None-Match': '"2"' } })).status, 304);
   assert.equal((await fetch(origin + '/.git/config')).status, 404);
+});
+
+test('gh installs a standalone skill including the local board', async t => {
+  const dir = fixture(t);
+  const env = {
+    ...process.env, HOME: dir, USERPROFILE: dir, GH_CONFIG_DIR: join(dir, 'gh'),
+    GH_PROMPT_DISABLED: '1', GH_NO_UPDATE_NOTIFIER: '1', NEXTBOARD_HOME: join(dir, 'data')
+  };
+  const options = { cwd: dir, env, encoding: 'utf8', stdio: 'pipe' };
+  try {
+    execFileSync('gh', ['skill', 'install', '--help'], options);
+  } catch {
+    t.skip('gh skill install is unavailable');
+    return;
+  }
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const dest = join(dir, 'isolated skills');
+  execFileSync('gh', ['skill', 'install', root, 'nextboard', '--from-local', '--dir', dest], options);
+  const installed = join(dest, 'nextboard');
+  const cli = join(installed, 'scripts', 'cli.js');
+  const result = execFileSync(process.execPath, [cli, 'add', '差分確認', '--issue', 'https://github.com/team/api/issues/42'], options);
+  const task = JSON.parse(result);
+  assert.equal(task.issue, '42');
+  assert.equal(task.repo, 'team/api');
+
+  const { pathToFileURL } = await import('node:url');
+  const { makeServer: create } = await import(pathToFileURL(join(installed, 'scripts', 'server.js')).href);
+  const store = connect(env.NEXTBOARD_HOME);
+  const server = create(store);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => { server.close(); store.close(); });
+  const url = 'http://127.0.0.1:' + server.address().port;
+  assert.match(await (await fetch(url)).text(), /content="local"/);
+  assert.deepEqual((await (await fetch(url + '/api/board')).json()).tasks, [task]);
 });

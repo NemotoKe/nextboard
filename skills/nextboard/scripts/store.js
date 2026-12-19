@@ -2,7 +2,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-import { apply, initialBoard } from '../public/model.js';
+import { apply, initialBoard } from '../assets/model.js';
 
 export class Conflict extends Error {}
 

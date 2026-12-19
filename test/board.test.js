@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { apply, initialBoard, nextTask, scopeOf, visibleTasks, exportData, issueUrl } from '../public/model.js';
-import { fromLegacy } from '../public/sample.js';
-import { repositoryName } from '../src/git.js';
+import { apply, initialBoard, nextTask, scopeOf, visibleTasks, exportData, issueUrl } from '../skills/nextboard/assets/model.js';
+import { fromLegacy } from '../skills/nextboard/assets/sample.js';
+import { repositoryName } from '../skills/nextboard/scripts/git.js';
 
 const board = initialBoard([
   { repo: 'x/api', issue: '42', session: 'design', title: 'Design' },
