@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="nextboard-storage" content="browser">
+  <meta name="referrer" content="no-referrer">
+  <title>Nextboard | 開発タスクボード</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <nav>
+      <b class="logo"><i></i>Nextboard</b>
+      <span id="saved"></span>
+      <button id="manage" aria-label="データ管理" title="データ管理"></button>
+      <button class="primary" data-add="todo">＋ タスクを追加</button>
+    </nav>
+  </header>
+  <main>
+    <div class="filters" aria-label="表示範囲">
+      <label><span data-icon="repo"></span><select id="repo" aria-label="リポジトリ"></select></label>
+      <label><span data-icon="issue"></span><select id="issue" aria-label="Issue"></select></label>
+      <label><span data-icon="session"></span><select id="session" aria-label="セッション"></select></label>
+      <button id="reset" hidden>絞り込み解除</button>
+      <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="タスクを検索" aria-label="検索"></label>
+    </div>
+    <div class="hero" id="hero" aria-live="polite"></div>
+    <div class="bar">
+      <h2>タスクボード</h2>
+      <div id="progress"></div>
+      <button id="clear-demo" hidden>サンプルを削除</button>
+    </div>
+    <div id="board"></div>
+    <footer id="footer"></footer>
+  </main>
+  <dialog id="editor" aria-labelledby="heading">
+    <form id="form">
+      <div class="row">
+        <h2 id="heading"></h2>
+        <button class="end" type="button" data-close aria-label="閉じる">✕</button>
+      </div>
+      <label>タスク名<input required autofocus name="title" maxlength="200" placeholder="何をする？"></label>
+      <label>次にやること・再開メモ<textarea name="note" rows="3" maxlength="20000" placeholder="最初に確認することや、今の詰まりどころ"></textarea></label>
+      <div class="pair">
+        <label>リポジトリ<input name="repo" list="repos" placeholder="owner/repo" maxlength="200"></label>
+        <label>Issue<input name="issue" list="issues" placeholder="#42 または GitHub のURL" maxlength="500"></label>
+      </div>
+      <datalist id="repos"></datalist><datalist id="issues"></datalist><datalist id="sessions"></datalist>
+      <label>セッション<input name="session" list="sessions" maxlength="200" placeholder="作業名 または セッションID"></label>
+      <div class="pair">
+        <label>ステータス<select name="stage"></select></label>
+        <label>分類<input name="tag" maxlength="60" placeholder="例：テスト"></label>
+      </div>
+      <label>ブランチ・関連ファイル<input name="branch" maxlength="500" placeholder="feat/login"></label>
+      <div class="row bottom">
+        <button type="button" class="danger" id="remove">削除</button>
+        <a id="link" target="_blank" rel="noopener noreferrer" hidden>Issueを開く</a>
+        <button type="button" class="light end" id="pin">次にやる</button>
+        <button type="submit" class="primary">保存</button>
+      </div>
+      <p class="error" role="alert" hidden></p>
+    </form>
+  </dialog>
+  <dialog id="settings" aria-labelledby="manage-heading">
+    <div class="row"><h2 id="manage-heading">データ管理</h2><button class="end" data-close aria-label="閉じる">✕</button></div>
+    <p id="where"></p>
+    <p>サンプルを除く全タスクを書き出します。取り込み時は同じ内容のタスクを飛ばし、既存のタスクを残します。</p>
+    <div class="row">
+      <button id="export" class="light">JSONを書き出す</button>
+      <button id="import" class="primary">JSONを取り込む</button>
+      <input type="file" id="file" accept=".json,application/json" hidden>
+    </div>
+    <p class="error" role="alert" hidden></p>
+  </dialog>
+  <div id="toast" role="status" hidden></div>
+</body>
+</html>
