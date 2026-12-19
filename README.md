@@ -2,35 +2,58 @@
 
 複数のリポジトリや AI セッションを行き来するときに、次に自分がやる作業を 1 件だけ表示する個人用の開発タスクボードです。
 
-## Claude Code にインストール
+## インストール
 
-Node.js 22.13 以上（推奨 24）、Git、`gh skill install` 対応の GitHub CLI を使います。この非公開リポジトリを読めるアカウントで `gh` にログインしてから実行してください。
+Codex と Claude Code で同じ [Agent Skills](https://agentskills.io/specification) 形式のスキルを使います。Node.js 22.13 以上（推奨 24）、Git、`gh skill install` 対応の GitHub CLI が必要です。非公開リポジトリを読めるアカウントで `gh` にログインしてください。
+
+使うツールのコマンドを実行します。両方に入れる場合は 2 行とも実行してください。
 
 ```sh
+gh skill install NemotoKe/nextboard nextboard --agent codex --scope user
 gh skill install NemotoKe/nextboard nextboard --agent claude-code --scope user
 ```
 
-すべてのプロジェクトで使えます。ボードと登録処理はスキルに同梱しているので、clone や npm でのセットアップは不要です。WSL では Claude Code を使うディストリビューションでインストールしてください。
-
-- 更新は `gh skill update nextboard` で行います。
-- 旧版から移行する場合、同名のスキルがあるときはローカルの変更を退避した上で上書きを選んでください。タスクの保存先は変わりません。
+- タスク操作とブラウザ画面はスキルに同梱しています。clone や npm のセットアップは不要です。
+- 同じ端末の同じユーザーであれば、既定で同じ SQLite を使います。WSL では両方を同じディストリビューションに入れてください。
+- 更新は `gh skill update nextboard` で行います。既存のカードやセッション ID はそのまま使えます。
 
 ## 使い方
 
-作業中のリポジトリで Claude Code を開いて呼び出します。スキルが一覧にない場合は新しいセッションで開き直してください。
+作業中のリポジトリで、エージェントの入力欄に次のように入力します。
 
-| やりたいこと | 入力例 |
-| --- | --- |
-| 今のリポジトリとセッションに登録 | `/nextboard #42 ログイン失敗時に401が返るか確認する` |
-| URL で Issue を指定 | `/nextboard https://github.com/team/api/issues/42 差分を確認` |
-| 次にやる 1 件を確認 | `/nextboard #42 次は？` |
-| タスクを完了 | `/nextboard タスクID 1 を完了にする` |
-| ブラウザを開く | `/nextboard 開いて` |
+| やりたいこと | Codex | Claude Code |
+| --- | --- | --- |
+| 今の作業を登録 | `$nextboard #42 ログインのテストを追加` | `/nextboard #42 ログインのテストを追加` |
+| Issue 内の次の 1 件 | `$nextboard #42 次は？` | `/nextboard #42 次は？` |
+| 今のセッションだけで確認 | `$nextboard このセッションの次は？` | `/nextboard このセッションの次は？` |
+| タスクを完了 | `$nextboard タスクID 1 を完了にする` | `/nextboard タスクID 1 を完了にする` |
+| ブラウザを開く | `$nextboard 開いて` | `/nextboard 開いて` |
 
-- タスクの登録・確認・更新にはサーバーもブラウザも不要です。呼び出したときだけ、同梱のスクリプトがローカルの SQLite を読み書きします。
-- 登録時に Git のリポジトリ名とブランチ、Claude Code のセッション ID を補完します。Issue は省略可能です。タスク ID と Issue 番号は別です。
-- ボードを開くときにローカルサーバーを起動します。既定の URL は [http://127.0.0.1:4318/](http://127.0.0.1:4318/) です。画面は約 3 秒ごとにローカルの変更を確認し、編集中は更新を保留します。
-- Hooks、GitHub の自動同期、会話ログの読み込みは使いません。Issue の URL からはリポジトリと番号を取得します。GitHub 上の Issue は変更しません。
+`#42` の代わりに `https://github.com/team/api/issues/42` も使えます。Issue 指定は省略できます。登録時に Git のリポジトリ名とブランチを補完します。タスク ID と Issue 番号は別です。
+
+タスクの登録・確認・更新はサーバーを止めたまま行えます。ボードを開くときにローカルサーバーを起動します。既定の URL は [http://127.0.0.1:4318/](http://127.0.0.1:4318/) です。画面は約 3 秒ごとにローカルの変更を確認し、編集中は更新を保留します。
+
+### セッションをまたいで作業する
+
+例えば Codex で Issue #42 の実装を登録し、Claude Code で `/nextboard #42 次は？` と入力すると、その Issue の全セッションが候補になります。別のツールで完了しても、元のセッション情報は残ります。
+
+- 登録時は指定したセッション名、環境変数 `NEXTBOARD_SESSION`、エージェントの現在の ID の順に優先します。両方の環境で同じ `NEXTBOARD_SESSION` を指定すると、共通の作業名でまとめられます。
+- Codex では `CODEX_THREAD_ID`、Claude Code では `CLAUDE_CODE_SESSION_ID` を利用します。ID を取得できない場合や異なるツールの ID が混在する場合は、セッション未設定で登録します。現在のセッションだけを指定した検索は、ID を特定できない場合に停止します。
+- 他の Agent Skills 対応ツールでも、ローカルの Node.js とファイルを扱える環境なら同じ構成を利用できます。セッションは任意の名前で指定できます。
+
+### 手動での呼び出し
+
+共通の `SKILL.md` は Nextboard の明示的な呼び出しにだけ応じるよう指示しています。Hooks、会話の読み込み、GitHub の自動同期は行いません。Issue URL からはリポジトリと番号だけを読み取ります。
+
+Codex は `agents/openai.yaml` でも自動呼び出しを無効にしています。Claude Code でもツール側で手動専用に制限する場合は、`/skills` で `nextboard` を `user-only` にするか、[skillOverrides](https://code.claude.com/docs/en/skills) に次の項目を追加してください。
+
+```json
+{
+  "skillOverrides": {
+    "nextboard": "user-invocable-only"
+  }
+}
+```
 
 ## ボードの見方
 
@@ -49,7 +72,7 @@ gh skill install NemotoKe/nextboard nextboard --agent claude-code --scope user
 
 ## 保存場所と移行
 
-- SQLite の既定の保存先は `~/.nextboard/board.sqlite` です。データはリポジトリ外に置きます。別の保存先を使う場合は Claude Code とサーバー両方に同じ絶対パスを `NEXTBOARD_HOME` として設定します。
+- SQLite の既定の保存先は `~/.nextboard/board.sqlite` です。データはリポジトリ外に置きます。別の保存先を使う場合は 各ツールとサーバーに同じ絶対パスを `NEXTBOARD_HOME` として設定します。
 - ブラウザ保存版から移行するときは、元の端末の右上の「データ管理」で「JSONを書き出す」を選び、ローカル版の同じメニューで「JSONを取り込む」を選びます。既存のタスクを残し、サンプルと内容が完全に一致する重複は取り込みません。タスク ID は新しく割り当て、固定は引き継ぎません。
 - ホスト版とローカル版の間で自動同期は行いません。JSON に作業名やメモが入るため、共有先に注意してください。
 - ローカルサーバーはループバック限定です。ポートは `NEXTBOARD_PORT` で変更できます。外部公開や共有端末での利用を想定していません。
@@ -66,12 +89,15 @@ npm test
 ローカルで変更したスキルを試す場合は、プロジェクトのルートで以下を実行してください。GitHub からのインストールと同じ場所に入ります。
 
 ```sh
+gh skill install . nextboard --from-local --agent codex --scope user
 gh skill install . nextboard --from-local --agent claude-code --scope user
 ```
 
 | パス | 役割 |
 | --- | --- |
-| `skills/nextboard/SKILL.md` | Claude Code からの手動操作 |
+| `skills/nextboard/SKILL.md` | 各ツール共通の操作手順 |
+| `skills/nextboard/agents/openai.yaml` | Codex の表示名と呼び出し設定 |
+| `skills/nextboard/scripts/session.js` | セッションの判定 |
 | `skills/nextboard/assets/` | 画面とタスクの共通ロジック |
 | `skills/nextboard/scripts/cli.js` | スキルからのタスク操作 |
 | `skills/nextboard/scripts/git.js` | Git のリポジトリとブランチの判定 |
@@ -79,4 +105,4 @@ gh skill install . nextboard --from-local --agent claude-code --scope user
 | `skills/nextboard/scripts/store.js` | SQLite と競合チェック |
 | `test/` | 絞り込み、移行、SQLite、HTTP、スキルのテスト |
 
-[GitHub CLI のインストール仕様](https://cli.github.com/manual/gh_skill_install)と [Claude Code のスキル仕様](https://code.claude.com/docs/en/skills)を参照してください。
+[GitHub CLI のインストール仕様](https://cli.github.com/manual/gh_skill_install)、[Codex のスキル仕様](https://learn.chatgpt.com/docs/build-skills)、[Claude Code のスキル仕様](https://code.claude.com/docs/en/skills)を参照してください。

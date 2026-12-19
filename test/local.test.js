@@ -39,9 +39,11 @@ test('installed skill entry runs inside another repository even with the server 
   // Only the skill directory is available after gh skill install.
   cpSync(new URL('../skills/nextboard/', import.meta.url), skill, { recursive: true });
   const instructions = readFileSync(join(skill, 'SKILL.md'), 'utf8');
-  assert.match(instructions, /disable-model-invocation: true/);
-  assert.ok(instructions.includes('${CLAUDE_SKILL_DIR}/scripts/cli.js'));
-  assert.ok(instructions.includes('${CLAUDE_SKILL_DIR}/scripts/server.js'));
+  assert.ok(instructions.includes('scripts/cli.js'));
+  assert.ok(instructions.includes('scripts/server.js'));
+  assert.doesNotMatch(instructions, /CLAUDE_SKILL_DIR|CLAUDE_SESSION_ID|\$ARGUMENTS|disable-model-invocation|argument-hint/);
+  const policy = readFileSync(join(skill, 'agents', 'openai.yaml'), 'utf8');
+  assert.match(policy, /allow_implicit_invocation: false/);
   const cli = (...args) => JSON.parse(run(process.execPath, join(skill, 'scripts', 'cli.js'), ...args));
   const result = cli('add', 'テスト', '--issue', '#42', '--session', 's1', '--note', 'メモ');
   assert.equal(result.repo, 'demo/backend');

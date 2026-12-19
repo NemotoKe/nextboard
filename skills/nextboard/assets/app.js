@@ -32,7 +32,7 @@ const saved = local ? 'ローカルに保存' : 'このブラウザに保存';
 document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = icon(el.dataset.icon));
 $('manage').innerHTML = icon('data');
 $('where').textContent = local
-  ? 'この端末のSQLiteに保存します。同じ環境で実行した /nextboard の登録内容もここに表示されます。'
+  ? 'この端末のSQLiteに保存します。同じ保存先を使うCodexやClaude Codeから登録したタスクも表示されます。'
   : 'このブラウザ内に保存します。手元のGit版へ移すときはJSONを書き出し、Git版のデータ管理から取り込めます。';
 fields.stage.replaceChildren(...stages.map((s, i) => new Option(names[i], s)));
 

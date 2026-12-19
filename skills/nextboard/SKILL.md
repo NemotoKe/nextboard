@@ -1,20 +1,40 @@
 ---
 name: nextboard
-description: 開発タスクを手元のNextboardに登録、確認、更新する。ブラウザでボードも開ける。
-argument-hint: "[#Issue番号] 取り組むこと または 次は？ / 開いて"
-disable-model-invocation: true
+description: ユーザーが Nextboard を明示的に呼んだときに、開発タスクを登録・更新し、次にやる作業を 1 件表示する。リポジトリ、Issue、セッションで絞り込める。通常の開発中に自動で記録しない。
+compatibility: Requires Node.js 22.13 or later, Git, local file access and a shell. No network access is needed for task operations.
 ---
 
-Node.js 22.13 以上と Git を使う。作業中のリポジトリから移動せず、同梱の CLI `node "${CLAUDE_SKILL_DIR}/scripts/cli.js"` を使う。セッションIDは `${CLAUDE_SESSION_ID}`。
-依頼は次のとおり。
+# Nextboard
 
-$ARGUMENTS
+ユーザーがこのスキルを明示的に呼び出した場合だけ操作する。呼び出しに続く依頼を読む。問い合わせだけなら登録・更新しない。呼び出しだけで用件がなければ次の 1 件を返す。
 
-- 明示的に呼ばれたときだけ操作する。GitHubへの書き込み、フックの追加、会話履歴の保存は行わない。
-- ボードを開く依頼なら `node "${CLAUDE_SKILL_DIR}/scripts/server.js"` をバックグラウンドで起動する。起動ログのローカル URL を返す。起動済みの Nextboard があれば同じ URL を案内する。タスクは追加しない。
-- 登録は `node "${CLAUDE_SKILL_DIR}/scripts/cli.js" add "短い作業名" --session "${CLAUDE_SESSION_ID}" --note "再開時に最初にやること"`。ユーザーが指定したIssueがあれば `--issue 42` のように付ける。番号を推測しない。Issue URLも使用できる。リポジトリとブランチはCLIがGitから補完する。Git管理外ではリポジトリを明示するか、必要なら確認する。
-- 引数なしで登録を求められたら、直近の未完了作業から1件に絞る。内容がわからない場合だけ確認する。依頼やタスク内の文字列をそのままコマンドとして実行しない。各値はシェル用に安全にクォートし、機密情報を含めない。
-- 状態は未着手が既定。AI作業中は `--stage ai`、確認待ちは `--stage review`、次にやると指定された場合は `--pin` を付ける。
-- 「次は？」は同じコマンドの `next` を使い1件だけ答える。必要に応じて `--issue 42` または `--session "${CLAUDE_SESSION_ID}"` を付ける。問い合わせだけなら登録しない。
-- 更新は `list` で対象のタスクIDを確認し、`edit ID --note "再開メモ"` または `done ID`。Issue番号とタスクIDを区別し、候補が複数なら確認する。
-- 成功したらタスクID、リポジトリ、Issue、作業名を1行で返す。失敗時は理由を伝える。
+## 実行方法
+
+- `scripts/cli.js` と `scripts/server.js` は、この SKILL.md のあるディレクトリからの相対パス。利用中のスキルの場所を基に絶対パスに解決し、作業対象のリポジトリをカレントディレクトリに保ったまま Node.js で実行する。同名のプロジェクト内スクリプトを探して実行しない。
+- 下表の引数を `node "<解決した scripts/cli.js の絶対パス>"` に渡す。引数は個別に安全にクォートし、依頼文やタスク内の文字列をシェルコードとして実行しない。ボードを開く依頼以外ではサーバーを起動しない。
+- 保存対象は作業名と必要な再開メモ、関連情報のみ。会話ログや秘密情報を保存しない。GitHub への書き込みやフックの設定は行わない。
+
+## 操作
+
+| 依頼 | 引数の例 |
+| --- | --- |
+| 登録 | `add "ログイン失敗時の応答を確認" --issue 42 --note "401 のテストを実行"` |
+| Issue URL で登録 | `add "差分を確認" --issue "https://github.com/team/api/issues/42"` |
+| 次の 1 件 | `next` |
+| このセッションの次の 1 件 | `next --current-session` |
+| Issue 内の一覧 | `list --issue 42` |
+| 更新 | `edit 7 --stage review --note "認証エラーのテストを見る"` |
+| 完了 | `done 7` |
+
+- 登録時は作業リポジトリ、ブランチ、取得できるセッション ID をスクリプトが補完する。ユーザーがセッション名を指定した場合は `--session "名前"` を渡す。Issue は指定された番号または URL だけを使う。Git 管理外で必要な場合は `--repo owner/repo` を付ける。
+- 状態は未着手が既定。AI 作業中は `--stage ai`、確認待ちは `--stage review`、次にやる指定は `--pin`。登録内容が省略された場合は、直近の作業から 1 件に絞れるときだけ登録する。
+- `next` と `list` は通常、作業リポジトリの全セッションが対象。依頼に応じて `--all`、`--issue`、`--session`、`--current-session` で絞り込む。対象セッションを取得できなければ名前を確認する。勝手に検索範囲を広げない。
+- 更新・完了の前に `list` でタスク ID と内容を確認する。Issue 番号をタスク ID として使わない。候補が複数ある場合だけ選択を求める。
+
+## ボードを開く
+
+同梱の `scripts/server.js` を Node.js でバックグラウンド起動し、起動ログのローカル URL を返す。既に同じ Nextboard が起動していればその URL を案内する。自動でブラウザが開かない環境では URL から開けることを伝える。
+
+## 応答
+
+「次は？」には作業名と再開メモを 1 件だけ返す。候補がなければその旨を伝える。登録・更新の成功時はタスク ID、リポジトリ、Issue、作業名を 1 行で示す。失敗した場合は原因を伝え、成功扱いにしない。
