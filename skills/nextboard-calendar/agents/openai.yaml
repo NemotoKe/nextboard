@@ -1,0 +1,6 @@
+interface:
+  display_name: "Nextboard Calendar"
+  short_description: "Google カレンダーの今日の予定と空き時間を Nextboard に表示"
+  default_prompt: "$nextboard-calendar 開いて"
+policy:
+  allow_implicit_invocation: false

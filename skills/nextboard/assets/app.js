@@ -1,5 +1,6 @@
 import { dimensions, stages, names, nextTask, visibleTasks, scopeOf, issueUrl, exportData } from './model.js';
 import { local, read, save } from './storage.js';
+import { watchCalendar } from './calendar.js';
 
 const $ = id => document.getElementById(id);
 const editor = $('editor');
@@ -371,4 +372,5 @@ $('file').onchange = async () => {
 window.addEventListener('focus', refresh);
 window.addEventListener('storage', refresh);
 if (local) setInterval(() => { if (!document.hidden && !dragId) refresh(); }, 3000);
+if (local) watchCalendar();
 refresh();

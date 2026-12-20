@@ -35,6 +35,8 @@ compatibility: Requires Node.js 22.13 or later, Git, local file access and a she
 
 同梱の `scripts/server.js` を Node.js でバックグラウンド起動し、起動ログのローカル URL を返す。既に同じ Nextboard が起動していればその URL を案内する。自動でブラウザが開かない環境では URL から開けることを伝える。
 
+今日の予定は別途 `nextboard-calendar` が同期した場合に画面に表示される。このスキルから Google カレンダーの取得や同期はしない。予定の取得方法を聞かれたら、別スキルの `nextboard-calendar 開いて` を案内する。
+
 ## 応答
 
 「次は？」には作業名と再開メモを 1 件だけ返す。候補がなければその旨を伝える。登録・更新の成功時はタスク ID、リポジトリ、Issue、作業名を 1 行で示す。失敗した場合は原因を伝え、成功扱いにしない。

@@ -17,6 +17,30 @@ gh skill install NemotoKe/nextboard nextboard --agent claude-code --scope user
 - 同じ端末の同じユーザーであれば、既定で同じ SQLite を使います。WSL では両方を同じディストリビューションに入れてください。
 - 更新は `gh skill update nextboard` で行います。既存のカードやセッション ID はそのまま使えます。
 
+### 今日の Google カレンダーを表示する（任意）
+
+Google カレンダーを読み取れるプラグインをエージェントに接続し、本体と同じ環境に `nextboard-calendar` を追加します。既に本体を使っている場合は先に `gh skill update nextboard` を実行し、起動中の旧サーバーを一度再起動してください。
+
+```sh
+# Codex
+gh skill install NemotoKe/nextboard nextboard-calendar --agent codex --scope user
+# Claude Code
+gh skill install NemotoKe/nextboard nextboard-calendar --agent claude-code --scope user
+```
+
+| 操作 | Codex | Claude Code |
+| --- | --- | --- |
+| 今日の予定を更新してボードを開く | `$nextboard-calendar 開いて` | `/nextboard-calendar 開いて` |
+| 予定だけ更新 | `$nextboard-calendar` | `/nextboard-calendar` |
+| 空き時間にできる作業を 1 件提案 | `$nextboard-calendar 次は？` | `/nextboard-calendar 次は？` |
+| 予定のローカルコピーを消す | `$nextboard-calendar キャッシュ削除` | `/nextboard-calendar キャッシュ削除` |
+
+- 初回同期後、PC はボードの左、狭い画面では上に今日の予定が出ます。赤線は現在時刻です。予定を選ぶと Google カレンダーで開きます。リンクがない場合はその日の画面を開きます。
+- 取得範囲は端末の今日の 0 時から翌日 0 時まで。既定では Google カレンダーで表示中のカレンダーを読み、一覧機能がない場合はメインだけを読みます。「メインだけ」と指定できます。
+- キャンセルと本人が辞退した予定を除きます。「空き時間」と勤務場所は表示だけ行い、重複した会議は時間をまとめて集計します。終日は「予定あり」または不在の場合に時間を確保します。
+- Google からの取得は手動です。時刻の更新とローカルの変更確認には AI を使いません。通常の `nextboard` はプラグインにアクセスしません。予定が変わったときや日付が変わったときはもう一度同期してください。
+- `~/.nextboard/calendar.json`（または `NEXTBOARD_HOME` 内）に直近 1 日分の予定名・時刻・色・リンク・空き時間を平文で保存します。日付が変わると予定を非表示にし、次の同期で置き換えます。タスクの SQLite や書き出し JSON には含めません。Nextboard で Google のトークンを設定する必要はありません。
+
 ## 使い方
 
 作業中のリポジトリで、エージェントの入力欄に次のように入力します。
@@ -50,7 +74,8 @@ Codex は `agents/openai.yaml` でも自動呼び出しを無効にしていま�
 ```json
 {
   "skillOverrides": {
-    "nextboard": "user-invocable-only"
+    "nextboard": "user-invocable-only",
+    "nextboard-calendar": "user-invocable-only"
   }
 }
 ```
@@ -103,6 +128,8 @@ gh skill install . nextboard --from-local --agent claude-code --scope user
 | `skills/nextboard/scripts/git.js` | Git のリポジトリとブランチの判定 |
 | `skills/nextboard/scripts/server.js` | ブラウザ用の HTTP サーバー |
 | `skills/nextboard/scripts/store.js` | SQLite と競合チェック |
+| `skills/nextboard-calendar/SKILL.md` | Google カレンダーの読み取りと任意の作業提案 |
+| `skills/nextboard-calendar/scripts/calendar.mjs` | 今日の範囲、予定の絞り込み、空き時間計算とキャッシュの更新 |
 | `test/` | 絞り込み、移行、SQLite、HTTP、スキルのテスト |
 
 [GitHub CLI のインストール仕様](https://cli.github.com/manual/gh_skill_install)、[Codex のスキル仕様](https://learn.chatgpt.com/docs/build-skills)、[Claude Code のスキル仕様](https://code.claude.com/docs/en/skills)を参照してください。

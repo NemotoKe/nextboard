@@ -7,6 +7,7 @@
   <meta name="referrer" content="no-referrer">
   <title>Nextboard | 開発タスクボード</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="calendar.css">
   <script type="module" src="app.js"></script>
 </head>
 <body>
@@ -26,14 +27,39 @@
       <button id="reset" hidden>絞り込み解除</button>
       <label class="search"><span data-icon="search"></span><input id="query" type="search" placeholder="タスクを検索" aria-label="検索"></label>
     </div>
-    <div class="hero" id="hero" aria-live="polite"></div>
-    <div class="bar">
-      <h2>タスクボード</h2>
-      <div id="progress"></div>
-      <button id="clear-demo" hidden>サンプルを削除</button>
+    <div id="calendar-notice" hidden></div>
+    <div id="workspace">
+      <aside id="calendar" aria-label="今日の予定" hidden>
+        <div class="cal-heading">
+          <h2>今日の予定</h2>
+          <a id="cal-day" target="_blank" rel="noopener noreferrer" title="Google カレンダーで今日を開く"></a>
+          <button id="cal-toggle" aria-expanded="true" aria-controls="cal-details" aria-label="予定を折りたたむ">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="m5 12 5-5 5 5"/></svg>
+          </button>
+        </div>
+        <div id="cal-status"></div>
+        <div id="cal-details">
+          <div id="cal-all-day"></div>
+          <div id="cal-scroll" role="region" aria-label="時間別の予定" tabindex="0">
+            <div id="cal-timeline"></div>
+          </div>
+          <div class="cal-foot">
+            <span id="cal-sync"></span>
+            <button id="cal-jump">現在時刻へ</button>
+          </div>
+        </div>
+      </aside>
+      <div id="tasks">
+        <div class="hero" id="hero" aria-live="polite"></div>
+        <div class="bar">
+          <h2>タスクボード</h2>
+          <div id="progress"></div>
+          <button id="clear-demo" hidden>サンプルを削除</button>
+        </div>
+        <div id="board"></div>
+        <footer id="footer"></footer>
+      </div>
     </div>
-    <div id="board"></div>
-    <footer id="footer"></footer>
   </main>
   <dialog id="editor" aria-labelledby="heading">
     <form id="form">

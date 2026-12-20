@@ -107,6 +107,12 @@ test('gh installs a standalone skill including the local board', async t => {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const dest = join(dir, 'isolated skills');
   execFileSync('gh', ['skill', 'install', root, 'nextboard', '--from-local', '--dir', dest], options);
+  execFileSync('gh', ['skill', 'install', root, 'nextboard-calendar', '--from-local', '--dir', dest], options);
+  const calendar = join(dest, 'nextboard-calendar', 'scripts', 'calendar.mjs');
+  const range = JSON.parse(execFileSync(process.execPath, [calendar, 'range'], options));
+  execFileSync(process.execPath, [calendar, 'sync'], {
+    ...options, input: JSON.stringify({ ...range, events: [] })
+  });
   const installed = join(dest, 'nextboard');
   const cli = join(installed, 'scripts', 'cli.js');
   const result = execFileSync(process.execPath, [cli, 'add', '差分確認', '--issue', 'https://github.com/team/api/issues/42'], options);
@@ -122,5 +128,6 @@ test('gh installs a standalone skill including the local board', async t => {
   t.after(() => { server.close(); store.close(); });
   const url = 'http://127.0.0.1:' + server.address().port;
   assert.match(await (await fetch(url)).text(), /content="local"/);
+  assert.deepEqual((await (await fetch(url + '/api/calendar')).json()).events, []);
   assert.deepEqual((await (await fetch(url + '/api/board')).json()).tasks, [task]);
 });

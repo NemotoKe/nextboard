@@ -7,6 +7,8 @@ import { connect, Conflict } from './store.js';
 const files = {
   '/': ['index.html', 'text/html'],
   '/app.js': ['app.js', 'text/javascript'],
+  '/calendar.js': ['calendar.js', 'text/javascript'],
+  '/calendar.css': ['calendar.css', 'text/css'],
   '/model.js': ['model.js', 'text/javascript'],
   '/sample.js': ['sample.js', 'text/javascript'],
   '/storage.js': ['storage.js', 'text/javascript'],
@@ -35,6 +37,19 @@ export function makeServer(store) {
         let body = readFileSync(new URL('../assets/' + file, import.meta.url), 'utf8');
         if (path === '/') body = body.replace('content="browser"', 'content="local"');
         return send(200, body, type);
+      }
+      if (path === '/api/calendar') {
+        if (req.method !== 'GET') return send(405, {});
+        const calendar = store.readCalendar();
+        if (calendar?.updatedAt) {
+          const tag = '"calendar-' + calendar.updatedAt + '"';
+          res.setHeader('ETag', tag);
+          if (req.headers['if-none-match'] === tag) {
+            res.writeHead(304);
+            return res.end();
+          }
+        }
+        return send(200, calendar);
       }
       if (path !== '/api/board') return send(404, {});
       if (req.method === 'GET') {
