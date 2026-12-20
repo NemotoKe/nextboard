@@ -1,6 +1,6 @@
 interface:
   display_name: "Nextboard"
-  short_description: "リポジトリや Issue をまたいでタスクを管理し、次の作業を確認"
+  short_description: "空き時間に合わせて全プロジェクトから次の作業を 1 件選ぶ"
   default_prompt: "$nextboard 次は？"
 policy:
   allow_implicit_invocation: false

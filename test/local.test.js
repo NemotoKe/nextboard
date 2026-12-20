@@ -108,6 +108,8 @@ test('gh installs a standalone skill including the local board', async t => {
   const dest = join(dir, 'isolated skills');
   execFileSync('gh', ['skill', 'install', root, 'nextboard', '--from-local', '--dir', dest], options);
   execFileSync('gh', ['skill', 'install', root, 'nextboard-calendar', '--from-local', '--dir', dest], options);
+  execFileSync('gh', ['skill', 'install', root, 'nextboard-issue', '--from-local', '--dir', dest], options);
+  assert.match(readFileSync(join(dest, 'nextboard-issue', 'SKILL.md'), 'utf8'), /nextboard\/scripts\/cli.js/);
   const calendar = join(dest, 'nextboard-calendar', 'scripts', 'calendar.mjs');
   const range = JSON.parse(execFileSync(process.execPath, [calendar, 'range'], options));
   execFileSync(process.execPath, [calendar, 'sync'], {

@@ -2,20 +2,30 @@
 
 複数のリポジトリや AI セッションを行き来するときに、次に自分がやる作業を 1 件だけ表示する個人用の開発タスクボードです。
 
+| 用途 | Codex | Claude Code |
+| --- | --- | --- |
+| 次の作業を 1 件選ぶ | `$nextboard 次は？` | `/nextboard 次は？` |
+| 今日の予定を取り込む | `$nextboard-calendar` | `/nextboard-calendar` |
+| Issue をボードに登録する | `$nextboard-issue #42 認証テスト` | `/nextboard-issue #42 認証テスト` |
+
+「次は？」は全プロジェクトから選びます。今日の予定が同期済みなら残り時間に合う作業を提案し、予定中なら空く時刻を伝えます。未同期のときはタスクの優先順を使います。提案だけで Google へのアクセスやタスクの変更は行いません。
+
 ## インストール
 
 Codex と Claude Code で同じ [Agent Skills](https://agentskills.io/specification) 形式のスキルを使います。Node.js 22.13 以上（推奨 24）、Git、`gh skill install` 対応の GitHub CLI が必要です。非公開リポジトリを読めるアカウントで `gh` にログインしてください。
 
-使うツールのコマンドを実行します。両方に入れる場合は 2 行とも実行してください。
+使うツールのコマンドを実行します。Issue 登録用のスキルは本体と同じ場所に入れます。
 
 ```sh
 gh skill install NemotoKe/nextboard nextboard --agent codex --scope user
+gh skill install NemotoKe/nextboard nextboard-issue --agent codex --scope user
 gh skill install NemotoKe/nextboard nextboard --agent claude-code --scope user
+gh skill install NemotoKe/nextboard nextboard-issue --agent claude-code --scope user
 ```
 
 - タスク操作とブラウザ画面はスキルに同梱しています。clone や npm のセットアップは不要です。
 - 同じ端末の同じユーザーであれば、既定で同じ SQLite を使います。WSL では両方を同じディストリビューションに入れてください。
-- 更新は `gh skill update nextboard` で行います。既存のカードやセッション ID はそのまま使えます。
+- 以前の 2 スキル構成からは `gh skill update nextboard nextboard-calendar` を実行し、上記の `nextboard-issue` の行だけを追加で実行してください。既存のカードやセッション ID はそのまま使えます。
 
 ### 今日の Google カレンダーを表示する（任意）
 
@@ -32,7 +42,6 @@ gh skill install NemotoKe/nextboard nextboard-calendar --agent claude-code --sco
 | --- | --- | --- |
 | 今日の予定を更新してボードを開く | `$nextboard-calendar 開いて` | `/nextboard-calendar 開いて` |
 | 予定だけ更新 | `$nextboard-calendar` | `/nextboard-calendar` |
-| 空き時間にできる作業を 1 件提案 | `$nextboard-calendar 次は？` | `/nextboard-calendar 次は？` |
 | 予定のローカルコピーを消す | `$nextboard-calendar キャッシュ削除` | `/nextboard-calendar キャッシュ削除` |
 
 - 初回同期後、PC はボードの左、狭い画面では上に今日の予定が出ます。赤線は現在時刻です。予定を選ぶと Google カレンダーで開きます。リンクがない場合はその日の画面を開きます。
@@ -47,7 +56,7 @@ gh skill install NemotoKe/nextboard nextboard-calendar --agent claude-code --sco
 
 | やりたいこと | Codex | Claude Code |
 | --- | --- | --- |
-| 今の作業を登録 | `$nextboard #42 ログインのテストを追加` | `/nextboard #42 ログインのテストを追加` |
+| 今の作業を登録 | `$nextboard-issue #42 ログインのテストを追加` | `/nextboard-issue #42 ログインのテストを追加` |
 | Issue 内の次の 1 件 | `$nextboard #42 次は？` | `/nextboard #42 次は？` |
 | 今のセッションだけで確認 | `$nextboard このセッションの次は？` | `/nextboard このセッションの次は？` |
 | タスクを完了 | `$nextboard タスクID 1 を完了にする` | `/nextboard タスクID 1 を完了にする` |
@@ -75,6 +84,7 @@ Codex は `agents/openai.yaml` でも自動呼び出しを無効にしていま�
 {
   "skillOverrides": {
     "nextboard": "user-invocable-only",
+    "nextboard-issue": "user-invocable-only",
     "nextboard-calendar": "user-invocable-only"
   }
 }
@@ -120,7 +130,8 @@ gh skill install . nextboard --from-local --agent claude-code --scope user
 
 | パス | 役割 |
 | --- | --- |
-| `skills/nextboard/SKILL.md` | 各ツール共通の操作手順 |
+| `skills/nextboard/SKILL.md` | 作業の提案、ボード表示、既存カードの操作 |
+| `skills/nextboard-issue/SKILL.md` | Issue や手入力の作業を本体の CLI で登録 |
 | `skills/nextboard/agents/openai.yaml` | Codex の表示名と呼び出し設定 |
 | `skills/nextboard/scripts/session.js` | セッションの判定 |
 | `skills/nextboard/assets/` | 画面とタスクの共通ロジック |

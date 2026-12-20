@@ -1,0 +1,6 @@
+interface:
+  display_name: "Nextboard Issue"
+  short_description: "Issue の URL や番号から Nextboard にタスクを登録"
+  default_prompt: "$nextboard-issue"
+policy:
+  allow_implicit_invocation: false

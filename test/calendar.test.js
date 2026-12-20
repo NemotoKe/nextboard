@@ -190,3 +190,37 @@ test('server discovers changes read-only, hides expired events, and never mixes 
   assert.equal(await (await fetch(url, { headers })).json(), null);
   assert.deepEqual(store.read(), board);
 });
+
+test('three installed skills share tasks and availability without exposing calendar titles', t => {
+  const { run, env, file, home } = installed(t);
+  const root = join(home, '..', 'skills');
+  for (const name of ['nextboard', 'nextboard-issue']) {
+    cpSync(new URL('../skills/' + name + '/', import.meta.url), join(root, name), { recursive: true });
+    assert.match(readFileSync(join(root, name, 'agents/openai.yaml'), 'utf8'), /allow_implicit_invocation: false/);
+  }
+  const cli = join(root, 'nextboard-issue', '..', 'nextboard', 'scripts', 'cli.js');
+  const task = (...args) => JSON.parse(execFileSync(process.execPath, [cli, ...args], { env, cwd: root, encoding: 'utf8' }));
+  const plan = (...args) => task('plan', '--all', ...args);
+  task('add', 'implementation', '--issue', 'https://github.com/team/api/issues/42');
+  task('add', 'review', '--issue', 'https://github.com/team/web/issues/42', '--stage', 'review');
+  task('add', 'agent', '--stage', 'ai');
+  task('add', 'finished', '--stage', 'done');
+  const before = task('list', '--all');
+  assert.equal(plan().availability, 'unsynced');
+  assert.equal(plan().candidates[0].title, 'review');
+  assert.equal(plan('--repo', 'team/api', '--issue', '42').candidates[0].title, 'implementation');
+  const today = run('range');
+  run('sync', { ...today, events: [{ summary: 'private event', start: today.time_min, end: today.time_max }] });
+  assert.equal(plan().availability, 'busy');
+  assert.deepEqual(plan().candidates, []);
+  const data = JSON.parse(readFileSync(file, 'utf8'));
+  const until = Date.now() + 45 * 60_000;
+  writeFileSync(file, JSON.stringify({ ...data, to: until + 60000, periods: [{ busy: false, until }] }));
+  const result = plan();
+  assert.ok([44, 45].includes(result.freeMinutes));
+  assert.deepEqual(result.candidates.map(t => t.title), ['review', 'implementation']);
+  assert.doesNotMatch(JSON.stringify(result), /private event/);
+  writeFileSync(file, 'broken');
+  assert.equal(plan().availability, 'unavailable');
+  assert.deepEqual(task('list', '--all'), before);
+});

@@ -1,12 +1,12 @@
 ---
 name: nextboard-calendar
-description: ユーザーが nextboard-calendar を指定したときに Google カレンダーから今日の予定を読み、Nextboard のタイムラインを更新する。空き時間に合う作業も 1 件提案できる。
+description: ユーザーが nextboard-calendar を指定したときに Google カレンダーから今日の予定を読み、Nextboard のタイムラインを更新する。
 compatibility: Requires Node.js 22.13 or later, local file access and a Google Calendar plugin with read access. The nextboard skill supplies the optional local UI.
 ---
 
 # Nextboard Calendar
 
-明示的に呼ばれたときだけ動く。使い方の質問なら説明だけ返す。単独の呼び出しでは今日の予定を同期する。「キャッシュ削除」なら `clear` だけ実行して終了する。Google での作成・編集・削除、招待への返信、タスクの変更は行わない。
+明示的に呼ばれたときだけ動く。使い方の質問なら説明だけ返す。「次は？」だけなら同期せず、`nextboard 次は？` を案内する。単独の呼び出しでは今日の予定を同期する。「キャッシュ削除」なら `clear` だけ実行して終了する。Google での作成・編集・削除、招待への返信、タスクの変更は行わない。
 
 ## 今日の予定を同期する
 
@@ -35,5 +35,4 @@ compatibility: Requires Node.js 22.13 or later, local file access and a Google C
 
 - 成功したら日付・件数と次の予定までの空き時間を短く返す。`busy` が true なら `until` まで予定あり。`endOfDay` が true なら区切りは翌日 0 時。時刻は取得時のタイムゾーンで示す。
 - 「開いて」と指定されたら、導入済みの `nextboard` の「ボードを開く」手順でローカル画面を開く。起動済みならその URL を案内する。
-- 「次は？」と聞かれたら、空いている場合だけ導入済みの `nextboard` の `scripts/cli.js` を `list --all` で実行する。範囲指定があれば従う。サンプルを除き、固定、確認待ち、未着手の優先順で `freeMinutes` 内にできる作業を 1 件選ぶ。所要時間が不明なら短く区切れる最初の一歩と目安を示す。予定中や候補なしなら無理に提案しない。
-- 画面やタスクが必要な場合に限り、ホストに登録された `nextboard` の場所を使う。未導入なら同期結果と本体の導入が必要な旨を伝える。
+- 画面が必要な場合に限り、ホストに登録された `nextboard` の場所を使う。未導入なら同期結果と本体の導入が必要な旨を伝える。
