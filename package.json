@@ -10,7 +10,6 @@
   "scripts": {
     "start": "node skills/nextboard/scripts/server.js",
     "dev": "node --watch skills/nextboard/scripts/server.js --no-open",
-    "board": "node src/cli.js",
     "test": "node --test"
   }
 }

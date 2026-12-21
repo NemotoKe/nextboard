@@ -60,8 +60,7 @@ test('installed skill entry runs inside another repository even with the server 
   assert.equal(external.repo, 'team/app');
   assert.equal(external.issue, '42');
   assert.equal(cli('list', '--repo', 'demo/backend').length, 2);
-  const legacy = fileURLToPath(new URL('../src/cli.js', import.meta.url));
-  assert.equal(JSON.parse(run(process.execPath, legacy, 'list', '--all')).length, 3);
+  assert.equal(cli('list', '--all').length, 3);
 });
 
 test('local UI, API and CLI use one database and enforce revision checks', async t => {
@@ -82,7 +81,7 @@ test('local UI, API and CLI use one database and enforce revision checks', async
   });
   assert.equal((await post(0, 'https://example.org')).status, 403);
   assert.equal((await post(0)).status, 200);
-  execFileSync(process.execPath, [fileURLToPath(new URL('../src/cli.js', import.meta.url)), 'add', 'CLI task'], {
+  execFileSync(process.execPath, [fileURLToPath(new URL('../skills/nextboard/scripts/cli.js', import.meta.url)), 'add', 'CLI task'], {
     env: { ...process.env, NEXTBOARD_HOME: dir }
   });
   assert.equal((await post(1)).status, 409);
